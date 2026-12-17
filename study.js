@@ -87,8 +87,8 @@ function begin(){
   $('skip').onclick=skip;
   playButton($('play'),0,label,()=>{
     if(rec.plays[0]>1){$('lock').disabled=rec.choices.includes('');return}
-    $('choose').innerHTML='<div class="matrix">'+words.map((col,j)=>
-      '<div class="col"><span>'+['动作','数量','描述','物品'][j]+'</span>'+[...col,'没听清'].map(w=>'<button aria-pressed="false">'+w+'</button>').join('')+'</div>').join('')+'</div>';
+    $('choose').innerHTML='<div class="matrix">'+q.options.map((col,j)=>
+      '<div class="col"><span>'+['动作','数量','描述','物品'][j]+'</span>'+col.map(w=>'<button aria-pressed="false">'+w+'</button>').join('')+'</div>').join('')+'</div>';
     screenEl.querySelectorAll('.col').forEach((col,j)=>col.onclick=e=>{
       if(e.target.tagName!=='BUTTON')return;
       col.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===e.target));
@@ -149,7 +149,7 @@ function finish(status){
   }
   if(pos===3||pos===21){
     $('progress').textContent='';
-    show('<div class="intro"><h1>'+(pos===3?'正式听辨':'比较两段录音')+'</h1><p>'+(pos===3?'共 18 题。每题只能播放一次。选完四个词后，再评价聆听费力程度。':'共 4 题。听同一句话的两个版本，选择更容易听懂的一段和容易的程度。')+'</p><button class="primary" id="go">开始</button></div>');
+    show('<div class="intro"><h1>'+(pos===3?'正式听辨':'比较两段录音')+'</h1><p>'+(pos===3?'共 18 题。每题只能播放一次。每列四选一，选完后，再评价聆听费力程度。':'共 4 题。听同一句话的两个版本，选择更容易听懂的一段和容易的程度。')+'</p><button class="primary" id="go">开始</button></div>');
     $('go').onclick=begin;
   }else begin();
 }
