@@ -13,12 +13,30 @@ function shuffle(a){
   }
   return a;
 }
-const sid='S'+Array.from(crypto.getRandomValues(new Uint8Array(5)),x=>x.toString(16).padStart(2,'0')).join('');
-const order=[...items.slice(0,3),...shuffle(items.slice(3,21)),...shuffle(items.slice(21))];
-const swap=shuffle([0,0,1,1]);
+let sid,order,swap;
+function startSession(){
+  sid='S'+Array.from(crypto.getRandomValues(new Uint8Array(5)),x=>x.toString(16).padStart(2,'0')).join('');
+  order=[...items.slice(0,3),...shuffle(items.slice(3,21)),...shuffle(items.slice(21))];
+  swap=shuffle([0,0,1,1]);
+  $('exit').hidden=false;
+  begin();
+}
+function resetSession(){
+  stop();
+  records.length=0;
+  sid=rec=order=swap=started=ctx=null;
+  pos=0;
+  $('progress').textContent='';
+  $('exit').hidden=true;
+  intro();
+}
+$('exit').onclick=()=>{
+  if(confirm('退出测试并丢弃本次记录？'))resetSession();
+};
 const records=[];
 let pos=0,rec,started,players=[],ctx;
 function download(){
+  if(pos!==25||records.length!==25)return;
   const head='编号,顺序,题号,状态,动作,数量,描述,物品,费力程度,A音轨,B音轨,偏好,强度,播放次数A,播放次数B,用时毫秒';
   const csv=[head,...records.map(r=>[sid,r.num,r.id,r.status,...r.choices,r.effort,...r.tracks,r.pref,r.strength,...r.plays,r.ms].join(','))].join('\r\n');
   const a=document.createElement('a');
@@ -27,7 +45,7 @@ function download(){
   document.body.append(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 }
-$('save').onclick=download;
+
 function intro(){
   show(`<div class="intro"><h1>听两个人说话</h1>
     <p>请戴上耳机，听指定的人说了什么。先用试听音调好音量。</p>
@@ -45,7 +63,7 @@ function intro(){
       osc.onended=()=>{if($('tone'))$('tone').disabled=false};
     }catch{msg.textContent='无法播放，请检查浏览器声音设置。'}
   };
-  $('start').onclick=()=>{if(ctx)ctx.close();begin()};
+  $('start').onclick=()=>{if(ctx)ctx.close();startSession()};
 }
 function stop(){
   for(const a of players){a.onended=null;a.pause()}
@@ -96,29 +114,21 @@ function begin(){
       $('lock').disabled=rec.choices.includes('');
     });
   },!practice);
-  $('lock').onclick=()=>{stop();effort(q,practice)};
+  $('lock').onclick=()=>{stop();effort()};
 }
-function effort(q,practice){
+function effort(){
   show(`<h1>听懂刚才那句话有多费力？</h1>
   <p>1 表示完全不费力，13 表示极其费力。</p>
   <div class="scale">${Array.from({length:13},(_,i)=>'<button data-v="'+(i+1)+'">'+(i+1)+'</button>').join('')}</div>
   <button data-v="听不到目标">听不到目标，无法评价</button>
-  <div class="row nav"><button class="link" id="omit">跳过评分</button><button class="primary" disabled id="next">${practice?'核对答案':'下一步'}</button></div>`);
+  <div class="row nav"><button class="link" id="omit">跳过评分</button><button class="primary" disabled id="next">下一步</button></div>`);
   const bs=screenEl.querySelectorAll('[data-v]');
   bs.forEach(b=>b.onclick=()=>{
     bs.forEach(x=>x.setAttribute('aria-pressed',b===x));
     rec.effort=b.dataset.v;$('next').disabled=false;
   });
-  $('omit').onclick=()=>{rec.effort='';done()};
-  $('next').onclick=done;
-  function done(){
-    const status=rec.effort?'完成':'未评分';
-    if(!practice){finish(status);return}
-    const hits=q.answer.filter((w,i)=>rec.choices[i]===w).length;
-    show(`<h1>答对了 ${hits} 个词</h1><p>你的选择　${rec.choices.join('　')}</p>
-    <p><strong>正确答案　${q.answer.join('　')}</strong></p><button class="primary" id="next">继续</button>`);
-    $('next').onclick=()=>finish(status);
-  }
+  $('omit').onclick=()=>{rec.effort='';finish('未评分')};
+  $('next').onclick=()=>finish('完成');
 }
 function compare(q){
   show(`<h1>请听以「<strong>${q.cue}</strong>」开头的话</h1>
@@ -141,10 +151,11 @@ function skip(){
 }
 function finish(status){
   stop();rec.status=status;rec.ms=Date.now()-started;records.push(rec);pos++;
-  $('save').hidden=pos===25;
+  $('exit').hidden=pos===25;
   if(pos===25){
     $('progress').textContent='25 / 25';
-    show('<div class="intro"><h1>测试完成，谢谢参与。</h1><p>记录编号　'+sid+'</p><p>请将下载的记录文件交给研究人员。</p><button id="again">重新下载记录</button></div>');
+    show('<div class="intro"><h1>测试完成，谢谢参与。</h1><p>记录编号　'+sid+'</p><p>请将下载的记录文件交给研究人员。</p><div class="row"><button id="again">重新下载记录</button><button class="primary" id="restart">下一位开始</button></div></div>');
+    $('restart').onclick=resetSession;
     $('again').onclick=download;download();return;
   }
   if(pos===3||pos===21){

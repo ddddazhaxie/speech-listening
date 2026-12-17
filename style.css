@@ -31,7 +31,10 @@ strong,#message{color:#184f75}
 .nav{margin-top:22px}
 small{font-size:16px;color:#56626a}
 #message:empty{display:none}
-#save{margin-left:auto}
+header{position:sticky;top:0;background:white;z-index:2}
+#exit{background:#b42328;color:white;border-color:#b42328;padding:6px 16px;font-size:17px}
+#exit:hover{background:#91191e}
+@media(max-width:510px){header:has(#exit:not([hidden]))>span{display:none}header .row{width:100%}}
 @media(max-width:640px){
 body{padding:0 12px 16px;font-size:17px}
 header{font-size:14px;padding:10px 0;gap:4px}
