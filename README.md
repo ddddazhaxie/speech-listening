@@ -2,7 +2,7 @@
 
 [开始实验](https://ddddazhaxie.github.io/speech-listening/)
 
-3 道练习、18 道听辨和 4 道成对比较。答题记录以 CSV 文件下载到当前设备。网页支持本地打开 index.html。
+4 道成对比较、3 道练习和 18 道听辨与费力评分。答题记录以 CSV 文件下载到当前设备。网页支持本地打开 index.html。
 
 ## 录音来源
 

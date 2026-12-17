@@ -16,7 +16,9 @@ function shuffle(a){
 let sid,order,swap;
 function startSession(){
   sid='S'+Array.from(crypto.getRandomValues(new Uint8Array(5)),x=>x.toString(16).padStart(2,'0')).join('');
-  order=[...items.slice(0,3),...shuffle(items.slice(3,21)),...shuffle(items.slice(21))];
+  order=[...shuffle(items.filter(q=>q.id.startsWith('B'))),
+    ...items.filter(q=>q.id.startsWith('P')),
+    ...shuffle(items.filter(q=>q.id.startsWith('M')))];
   swap=shuffle([0,0,1,1]);
   $('exit').hidden=false;
   begin();
@@ -48,10 +50,10 @@ function download(){
 
 function intro(){
   show(`<div class="intro"><h1>听两个人说话</h1>
-    <p>请戴上耳机，听指定的人说了什么。先用试听音调好音量。</p>
-    <ol><li>练习选词和评分　3 题</li><li>听句子，选出听到的词　18 题</li><li>比较两段录音　4 题</li></ol>
+    <p>请戴上耳机，调好音量。先比较两段录音，选择更容易听懂的一段。</p>
+    <ol><li>比较两段录音　4 题</li><li>练习选词和评分　3 题</li><li>正式听辨与费力评分　18 题</li></ol>
     <p>完成后，答题记录会下载到这台电脑。</p>
-    <div class="row"><button id="tone">▷　试听音量</button><button class="primary" id="start">开始练习</button></div></div>`);
+    <div class="row"><button id="tone">▷　试听音量</button><button class="primary" id="start">开始比较</button></div></div>`);
   $('tone').onclick=async()=>{
     try{
       ctx=ctx||new AudioContext();await ctx.resume();
@@ -92,11 +94,11 @@ function playButton(btn,idx,label,after,once=false){
 }
 function begin(){
   stop();
-  const q=order[pos],pair=pos>=21,practice=pos<3;
-  const first=pair?swap[pos-21]^Number(['B09','B15'].includes(q.id)):0;
+  const q=order[pos],pair=q.id.startsWith('B'),practice=q.id.startsWith('P');
+  const first=pair?swap[pos]^Number(['B09','B15'].includes(q.id)):0;
   rec={id:q.id,num:pos+1,choices:['','','',''],effort:'',tracks:[first,pair?1-first:''],pref:'',strength:'',plays:[0,0]};
   started=Date.now();
-  $('progress').textContent=practice?'练习 '+(pos+1)+' / 3':pair?'比较 '+(pos-20)+' / 4':'听辨 '+(pos-2)+' / 18';
+  $('progress').textContent=pair?'比较 '+(pos+1)+' / 4':practice?'练习 '+(pos-3)+' / 3':'听辨 '+(pos-6)+' / 18';
   if(pair){compare(q);return}
   const label=practice?'▷　播放（可重听）':'▷　播放一次';
   show(`<div class="row"><h1>请听以「<strong>${q.cue}</strong>」开头的句子</h1><button class="play primary" id="play">${label}</button></div>
@@ -121,7 +123,7 @@ function effort(){
   <p>1 表示完全不费力，13 表示极其费力。</p>
   <div class="scale">${Array.from({length:13},(_,i)=>'<button data-v="'+(i+1)+'">'+(i+1)+'</button>').join('')}</div>
   <button data-v="听不到目标">听不到目标，无法评价</button>
-  <div class="row nav"><button class="link" id="omit">跳过评分</button><button class="primary" disabled id="next">下一步</button></div>`);
+  <div class="row nav"><button class="link" id="omit">跳过评分</button><button class="primary" disabled id="next">${pos===24?"完成并下载":"下一步"}</button></div>`);
   const bs=screenEl.querySelectorAll('[data-v]');
   bs.forEach(b=>b.onclick=()=>{
     bs.forEach(x=>x.setAttribute('aria-pressed',b===x));
@@ -135,7 +137,7 @@ function compare(q){
     <p>哪一段更容易听懂？两段都可以重听。</p>
     <div class="pair"><button class="play" id="pa">▷　播放 A</button><button class="play" id="pb">▷　播放 B</button></div>
     <div class="pair">${['A','B'].map(l=>'<section>'+['稍微容易','明显容易','容易很多'].map((s,i)=>'<button disabled data-p="'+l+'" data-v="'+(i+1)+'">'+l+' '+s+'</button>').join('')+'</section>').join('')}</div>
-    <div class="row nav"><button class="link" id="skip">跳过本题</button><button disabled class="primary" id="next">${pos===24?'完成并下载':'下一题'}</button></div>`);
+    <div class="row nav"><button class="link" id="skip">跳过本题</button><button disabled class="primary" id="next">下一题</button></div>`);
   const bs=screenEl.querySelectorAll('[data-p]');
   ['A','B'].forEach((l,i)=>playButton($(i?'pb':'pa'),i,'▷　播放 '+l,()=>{
     if(rec.plays.every(Boolean))bs.forEach(b=>b.disabled=false);
@@ -158,9 +160,9 @@ function finish(status){
     $('restart').onclick=resetSession;
     $('again').onclick=download;download();return;
   }
-  if(pos===3||pos===21){
+  if(pos===4||pos===7){
     $('progress').textContent='';
-    show('<div class="intro"><h1>'+(pos===3?'正式听辨':'比较两段录音')+'</h1><p>'+(pos===3?'共 18 题。每题只能播放一次。每列四选一，选完后，再评价聆听费力程度。':'共 4 题。听同一句话的两个版本，选择更容易听懂的一段和容易的程度。')+'</p><button class="primary" id="go">开始</button></div>');
+    show('<div class="intro"><h1>'+(pos===7?'正式听辨':'选词与评分练习')+'</h1><p>'+(pos===7?'共 18 题。每题只能播放一次。每列四选一，选完后，再评价聆听费力程度。':'共 3 题。听以指定姓名开头的句子，每列选一个词，再评价听懂这句话有多费力。练习可以重听。')+'</p><button class="primary" id="go">开始</button></div>');
     $('go').onclick=begin;
   }else begin();
 }
